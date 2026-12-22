@@ -15,6 +15,7 @@ import argparse
 import logging
 import logging.handlers
 import socket
+import sqlite3
 import sys
 import threading
 import time
@@ -94,7 +95,7 @@ def _serve(engine, settings: Settings, *, with_worker: bool, open_browser: bool)
             print(f"\n  해상작업 시간표: {address}\n  끄려면 이 창을 닫으세요.\n", flush=True)
             threading.Thread(target=_open_when_ready, args=(address,), daemon=True).start()
         else:
-            log.info("켜짐: %s", address)
+            log.info("켜짐: %s (SQLite %s)", address, sqlite3.sqlite_version)
     app = create_app(engine, settings, on_new_key=worker.hurry)
     uvicorn.run(app, host=settings.host, port=port, log_level="warning")
     return 0

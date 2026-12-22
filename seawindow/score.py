@@ -65,13 +65,17 @@ def build_report(
     conn: Connection, station: Station, lead_day: int, limit: float, now: datetime, days: int = PERIODS[0]
 ) -> Report:
     f, o = lead_forecast.c, observation.c
-    joined = lead_forecast.join(observation, and_(o.station == f.station, o.observed_at == f.valid_at))
+    same_hour = and_(o.station == f.station, o.observed_at == f.valid_at)
+    joined = lead_forecast.join(observation, same_hour)
     here = and_(f.station == station.id, f.lead_day == lead_day, f.valid_at >= now - timedelta(days=days))
 
     # 이제 막 모으기 시작한 예보에 맞추면 비교할 시간이 몇 시간으로 줄어든다. 충분히 모인 것끼리만 채점한다
-    gathered = dict(conn.execute(select(f.model, func.count()).select_from(joined).where(here).group_by(f.model)).all())
+    # outerjoin은 예보에 실측을 붙이는 순서를 못 바꾸게 하려고 쓴다. 순서를 맡기면 SQLite 3.40은 실측 한 시간마다
+    # 예보 90일 치를 다시 뒤져서 100배 느려진다
+    hours = select(f.model, func.count(o.wind)).select_from(lead_forecast.outerjoin(observation, same_hour))
+    gathered = dict(conn.execute(hours.where(here).group_by(f.model)).all())
     most = max(gathered.values(), default=0)
-    ready = sorted(m for m, hours in gathered.items() if hours >= most * ENOUGH)
+    ready = sorted(m for m, n in gathered.items() if n and n >= most * ENOUGH)
     known = conn.execute(select(f.model).where(f.station == station.id, f.lead_day == lead_day).distinct()).scalars()
     waiting = {MODEL_NAME.get(m, m): gathered.get(m, 0) for m in known if m not in ready}
     here = and_(here, f.model.in_(ready))

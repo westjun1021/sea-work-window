@@ -33,6 +33,16 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql+psycopg://postgres:test@localhost:5432/seatest
 
+  # 공개 서버의 SQLite는 3.40이다. 새 버전에서 0.1초면 끝나는 질의가 여기서는 15초 걸린 적이 있다
+  old-sqlite:
+    runs-on: ubuntu-latest
+    container: python:3.14-slim-bookworm
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -c "import sqlite3; print(sqlite3.sqlite_version); assert sqlite3.sqlite_version_info < (3, 41)"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+
   image:
     needs: test
     runs-on: ubuntu-latest
