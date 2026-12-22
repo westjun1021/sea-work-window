@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}수집 상태{% endblock %}
+
+{% block main %}
+{% set down = sources | selectattr("down") | list %}
+<section class="answer" {% if sources | selectattr("last_try", "none") | list %}data-waiting{% endif %}>
+  {% if down %}
+  <h1>{{ down | map(attribute="name") | join(", ") }} 수집이 끊겼어요</h1>
+  <p>10분마다 다시 시도하고 있어요. 돌아오면 알려 드려요.</p>
+  {% elif sources | selectattr("last_try", "none") | list %}
+  <h1>처음 수집하는 중이에요</h1>
+  <p>지난 90일 예보와 관측을 함께 받아 와서 몇 분 걸릴 수 있어요.</p>
+  {% else %}
+  <h1>모두 잘 들어오고 있어요</h1>
+  <p>{{ every }}분마다 받아 와요. 한 곳이 끊겨도 나머지는 계속 받아요.</p>
+  {% endif %}
+</section>
+
+<section class="marks">
+  <table>
+    <caption class="sr-only">수집원별 상태</caption>
+    <thead>
+      <tr>
+        <th scope="col">받는 자료</th>
+        <th scope="col">상태</th>
+        <th scope="col">마지막으로 받은 때</th>
+        <th scope="col" class="num">최근 24시간 성공</th>
+        <th scope="col" class="num">걸린 시간</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sources %}
+      <tr>
+        <th scope="row">{{ s.name }}</th>
+        <td data-name="상태"><span class="state {{ 'bad' if s.down else 'warn' if s.failures else 'idle' if s.last_try is none else 'good' }}">{{ s.label }}</span>{% if s.message %}<p class="reason">{{ s.message }}</p>{% endif %}</td>
+        <td data-name="마지막으로 받은 때">{{ words.stamp(s.last_ok) if s.last_ok else "아직 없음" }}</td>
+        <td class="num" data-name="최근 24시간 성공">{{ s.ok_today }}/{{ s.tries_today }}</td>
+        <td class="num" data-name="걸린 시간">{% if s.elapsed_ms is not none %}{{ "%.1f"|format(s.elapsed_ms / 1000) }}초{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="note">지금까지 모은 자료: {% for name, n in rows.items() %}{{ name }} {{ "{:,}".format(n) }}줄{{ ", " if not loop.last }}{% endfor %}</p>
+</section>
+
+{% if can_edit %}
+<section class="portal" id="key">
+  <h2>공공데이터포털 인증키</h2>
+  <p>기상청 예보와 가덕도에서 잰 바람을 받을 때 써요. 이 컴퓨터의 .env 파일에만 저장하고, 넣은 뒤에는 다시 보여 주지 않아요.</p>
+  {% if has_key %}<p class="state good">인증키가 들어 있어요</p>{% endif %}
+  <form id="key-form">
+    <label>{{ "새 인증키로 바꾸기" if has_key else "일반 인증키" }}<input name="key" type="password" required autocomplete="off" spellcheck="false" placeholder="포털에서 복사한 인증키를 붙여 넣으세요"></label>
+    <button class="button main">저장</button>
+    <p class="error" role="alert" hidden></p>
+  </form>
+</section>
+{% endif %}
+
+<section class="history">
+  <div class="history-head">
+    <h2>알림</h2>
+    <button type="button" class="button" id="allow" hidden>이 브라우저로 알림 받기</button>
+  </div>
+  {% if alerts %}
+  <ol>
+    {% for a in alerts %}
+    <li><time datetime="{{ a.created_at.isoformat() }}">{{ words.stamp(a.created_at) }}</time><div><strong>{{ a.title }}</strong>{% if a.body %}<p>{{ a.body }}</p>{% endif %}</div></li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty">아직 알림이 없어요. 작업 가능 시간이 2시간 넘게 바뀌거나 수집이 끊기면 여기에 남아요.</p>
+  {% endif %}
+</section>
+{% endblock %}

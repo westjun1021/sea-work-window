@@ -1,0 +1,3 @@
+# 서버(PostgreSQL)에서만 더 필요한 것
+-r requirements.txt
+psycopg[binary]==3.3.10

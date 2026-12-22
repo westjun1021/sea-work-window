@@ -1,0 +1,18 @@
+[project]
+name = "sea-work-window"
+version = "0.1.0"
+description = "부산 앞바다 해상작업 가능 시간표와 예보 성적표"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "N802"]

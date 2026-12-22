@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}예보 성적표{% endblock %}
+
+{% set lead_name = {1: "하루 전", 2: "이틀 전", 3: "사흘 전"} %}
+
+{% macro link(lead=None, limit=None, days_=None) -%}
+/score?station={{ station.id }}&amp;lead={{ lead or report.lead_day }}&amp;limit={{ words.number(limit or report.limit) }}&amp;days={{ days_ or days }}
+{%- endmacro %}
+
+{% block main %}
+<div class="pickers">
+  {% if stations | length > 1 %}
+  <div class="picker" role="group" aria-label="관측소">
+    <span class="picker-name">관측소</span>
+    <div class="choices">
+      {% for s in stations | reverse %}
+      <a href="/score?station={{ s.id }}&amp;lead={{ report.lead_day }}&amp;days={{ days }}" {% if s.id == station.id %}aria-current="true"{% endif %}>{{ s.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="picker" role="group" aria-label="언제 나온 예보">
+    <span class="picker-name">예보</span>
+    <div class="choices">
+      {% for n, name in lead_name.items() %}
+      <a href="{{ link(lead=n) }}" {% if n == report.lead_day %}aria-current="true"{% endif %}>{{ name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="picker" role="group" aria-label="바람 기준">
+    <span class="picker-name">바람 기준</span>
+    <div class="choices">
+      {% for value in limits %}
+      <a href="{{ link(limit=value) }}" {% if value == report.limit %}aria-current="true"{% endif %}>{{ words.number(value) }}m/s</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="picker" role="group" aria-label="기간">
+    <span class="picker-name">기간</span>
+    <div class="choices">
+      {% for n in periods %}
+      <a href="{{ link(days_=n) }}" {% if n == days %}aria-current="true"{% endif %}>{{ n }}일</a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<section class="answer" {% if not report.scores %}data-waiting{% endif %}>
+  <h1>{{ headline.title }}</h1>
+  <p>{{ headline.detail }}</p>
+</section>
+
+{% if report.scores %}
+<section class="marks">
+  <table>
+    <caption>{{ station.name }} 실측 {{ "{:,}".format(report.hours) }}시간과 {{ lead_name[report.lead_day] }} 예보를 비교했어요. {{ words.stamp(report.first) }}부터 {{ words.stamp(report.last) }}까지예요.</caption>
+    <thead>
+      <tr>
+        <th scope="col">방법</th>
+        <th scope="col">{{ words.number(report.limit) }}m/s 이상 분 {{ report.windy }}시간 중 잡은 시간</th>
+        <th scope="col" class="num">괜히 멈춘 시간</th>
+        <th scope="col" class="num">적중률</th>
+        <th scope="col" class="num">평균 오차</th>
+      </tr>
+    </thead>
+    {% for kind, title in [("rule", "예보를 함께 보는 규칙"), ("model", "예보 하나만 볼 때"), ("baseline", "비교 기준")] %}
+    <tbody>
+      <tr class="group"><th scope="rowgroup" colspan="5">{{ title }}</th></tr>
+      {% for s in report.pick(kind) %}
+      <tr {% if kind == "rule" and loop.first %}class="ours"{% endif %}>
+        <th scope="row">{{ s.name }}{% if kind == "rule" and loop.first %} <span class="tag">시간표에 쓰는 규칙</span>{% endif %}</th>
+        <td>
+          <div class="catch">
+            <div class="meter" aria-hidden="true"><i style="width: {{ (s.caught / s.windy * 100) if s.windy else 0 }}%"></i></div>
+            <span data-of="{{ s.windy }}">{{ s.caught }}</span>
+          </div>
+        </td>
+        <td class="num" data-name="괜히 멈춘 시간">{{ "{:,}".format(s.false_stop) }}</td>
+        <td class="num" data-name="적중률">{{ "%.1f"|format(s.accuracy * 100) }}%</td>
+        <td class="num" data-name="평균 오차">{% if s.mean_error is not none %}{{ "%.2f"|format(s.mean_error) }}m/s{% else %}<span class="none">없음</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  {% if left_out %}<p class="note">{{ left_out | join(", ") }}는 {{ lead_name[report.lead_day] }} 예보가 없어서 빠졌어요.</p>{% endif %}
+  {% for name, hours in report.waiting.items() %}
+  <p class="note">{{ words.particle(name, "은", "는") }} 지난 예보를 주지 않아서 받기 시작한 날부터 모으고 있어요. 지금 {{ hours }}시간 모였고, 이 기간의 90%가 차면 함께 채점해요.</p>
+  {% endfor %}
+</section>
+
+<section class="rule">
+  <h2>적중률만 보면 안 되는 이유</h2>
+  <p>바람이 세게 부는 시간은 드물어요. 그래서 늘 가능하다고만 답해도 적중률이 {{ "%.1f"|format(report.pick("baseline")[0].accuracy * 100) }}%가 나와요. 현장에서 중요한 건 위험한 시간을 미리 알려 줬는지라서, 잡은 시간과 괜히 멈춘 시간을 따로 보여 줘요.</p>
+  {% if is_airport %}
+  <p>실제 작업 중지 기준은 10~15m/s인데 여기서는 더 낮은 기준으로 비교해요. {{ station.name }}은 육지라 그만큼 부는 시간이 드물어서예요. 이 기간에 가장 센 바람은 {{ words.number(report.strongest) }}m/s였어요.</p>
+  {% else %}
+  <p>{{ station.name }} 조위관측소는 바다 바로 곁이라 앞바다 바람에 가까워요. 이 기간에 가장 센 바람은 {{ words.number(report.strongest) }}m/s였어요.</p>
+  {% endif %}
+  <p>{% if not has_key %}바다 곁 관측은 <a href="/status#key">인증키</a>를 넣으면 받아 와요. {% endif %}파고는 아직 채점하지 못해요.</p>
+</section>
+{% endif %}
+{% endblock %}

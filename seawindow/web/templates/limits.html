@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}작업 기준{% endblock %}
+
+{% macro fields(w=None) %}
+<label class="wide">작업 이름<input name="name" required maxlength="20" value="{{ w.name if w else '' }}" placeholder="예: 수중 용접" autocomplete="off"></label>
+<label>바람<span class="unit" data-unit="m/s"><input name="wind" type="number" inputmode="decimal" min="1" max="40" step="0.5" value="{{ w.limits.wind if w and w.limits.wind is not none else '' }}"></span></label>
+<label>돌풍<span class="unit" data-unit="m/s"><input name="gust" type="number" inputmode="decimal" min="1" max="60" step="0.5" value="{{ w.limits.gust if w and w.limits.gust is not none else '' }}"></span></label>
+<label>파고<span class="unit" data-unit="m"><input name="wave" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="{{ w.limits.wave if w and w.limits.wave is not none else '' }}"></span></label>
+<label>최소 작업 시간<span class="unit" data-unit="시간"><input name="min_hours" type="number" inputmode="numeric" min="1" max="24" step="1" required value="{{ w.min_hours if w else 2 }}"></span></label>
+<label class="check"><input name="day_only" type="checkbox" {% if w and w.day_only %}checked{% endif %}>낮에만 작업</label>
+<p class="error" role="alert" hidden></p>
+{% endmacro %}
+
+{% block main %}
+<section class="answer">
+  <h1>우리 현장 기준으로 볼 수 있어요</h1>
+  <p>비워 둔 항목은 보지 않아요. 기준과 같거나 넘으면 멈추는 것으로 계산해요.</p>
+</section>
+
+{% if not read_only %}
+{% set mine = works | rejectattr("preset") | list %}
+<section class="mine">
+  {% if mine %}<h2>직접 만든 기준</h2>{% endif %}
+  {% for w in mine %}
+  <details class="edit">
+    <summary><strong>{{ w.name }}</strong> <span>{{ words.limits(w.limits) }}{% if w.day_only %}, 낮에만{% endif %}</span></summary>
+    <form data-work="{{ w.id }}">
+      {{ fields(w) }}
+      <div class="actions"><button class="button main">저장</button> <button type="button" class="button" data-delete>삭제</button></div>
+    </form>
+  </details>
+  {% endfor %}
+  <h2 id="new">새 기준</h2>
+  <form class="add" data-work="">
+    {{ fields() }}
+    <div class="actions"><button class="button main">기준 추가</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section class="marks">
+  <h2>기본 기준과 근거</h2>
+  <table>
+    <thead><tr><th scope="col">작업</th><th scope="col">기준</th><th scope="col">근거</th></tr></thead>
+    <tbody>
+      {% for w in works if w.preset %}
+      <tr><th scope="row"><a href="/?work={{ w.id }}">{{ w.name }}</a></th><td data-name="기준">{{ words.limits(w.limits) }}</td><td data-name="근거">{{ w.basis }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="note">현장 장비의 사용 설명서와 회사 규정이 더 엄격하면 그 기준을 따르세요.</p>
+</section>
+{% endblock %}

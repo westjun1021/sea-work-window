@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | 해상작업 시간표</title>
+  <meta name="description" content="부산 앞바다에서 언제 작업할 수 있는지 알려 주고, 예보가 맞았는지 채점합니다">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/style.css?v={{ asset_version }}">
+  <script src="/static/app.js?v={{ asset_version }}" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+  <header class="top">
+    <a class="brand" href="/">해상작업 시간표</a>
+    <nav aria-label="화면">
+      {% for path, name in [("/", "시간표"), ("/score", "예보 성적표"), ("/limits", "작업 기준"), ("/status", "수집 상태")] %}
+      <a href="{{ path }}" {% if request.url.path == path %}aria-current="page"{% endif %}>{{ name }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <main id="main">
+    {% block main %}{% endblock %}
+  </main>
+  <footer>
+    <p>참고용이에요. 작업 여부는 현장 책임자가 기상 특보와 현장 관측을 보고 정해야 해요.</p>
+    <p>예보 <a href="https://open-meteo.com/">Open-Meteo</a>(CC BY 4.0), 관측 <a href="https://aviationweather.gov/">NOAA AWC</a>와 <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>{% if has_key %}, 기상청 단기예보와 국립해양조사원 조위관측소(공공누리 제1유형){% endif %}</p>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

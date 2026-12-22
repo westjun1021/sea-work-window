@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ plan.spot.name }} {{ plan.work.name }}{% endblock %}
+
+{% macro link(spot=None, work=None, day=None) -%}
+/?spot={{ spot or plan.spot.id }}&amp;work={{ work or plan.work.id }}{% if day is not none %}&amp;day={{ day }}{% endif %}
+{%- endmacro %}
+
+{% block main %}
+<div class="pickers">
+  <div class="picker" role="group" aria-label="장소">
+    <span class="picker-name">장소</span>
+    <div class="choices">
+      {% for s in spots %}
+      <a href="{{ link(spot=s.id) }}" {% if s.id == plan.spot.id %}aria-current="true"{% endif %}>{{ s.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="picker" role="group" aria-label="작업">
+    <span class="picker-name">작업</span>
+    <div class="choices">
+      {% for w in works %}
+      <a href="{{ link(work=w.id) }}" {% if w.id == plan.work.id %}aria-current="true"{% endif %}>{{ w.name }}</a>
+      {% endfor %}
+      {% if not read_only %}<a class="quiet" href="/limits#new">기준 추가</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<section class="answer" {% if plan.is_empty %}data-waiting{% endif %}>
+  <h1>{{ headline.title }}</h1>
+  <p>{{ headline.detail }}</p>
+</section>
+
+{% if not plan.is_empty %}
+<section class="sheet" aria-label="3일 시간표">
+  <div class="sheet-head">
+    <ul class="legend">
+      <li><span class="key ok"></span>가능</li>
+      <li><span class="key caution"></span>주의</li>
+      <li><span class="key stop"></span>중지</li>
+      {% if plan.day_only %}<li><span class="key night"></span>밤</li>{% endif %}
+    </ul>
+    <div class="switches">
+      <a class="switch" role="switch" aria-checked="{{ 'true' if plan.day_only else 'false' }}" href="{{ link(day='false' if plan.day_only else 'true') }}">낮에만 작업</a>
+      {% if not read_only %}
+      <button class="switch" type="button" role="switch" aria-checked="{{ 'true' if watching else 'false' }}" id="watch" data-spot="{{ plan.spot.id }}" data-work="{{ plan.work.id }}">바뀌면 알림</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table" id="table">
+    <div class="ruler" aria-hidden="true">
+      <span></span>
+      <div class="hours">
+        <i class="sun" style="left: {{ sun.from }}%; width: {{ sun.to - sun.from }}%"></i>
+        {% for h in range(0, 25, 3) %}<b style="left: {{ h / 24 * 100 }}%">{{ h }}</b>{% endfor %}
+      </div>
+    </div>
+    {% for row in rows %}
+    <div class="day">
+      <div class="day-name"><strong>{{ row.name }}</strong> <span>{{ row.date }}</span></div>
+      <div class="cells">
+        {% for b in row.blocks %}
+        <button type="button" class="block {{ b.state }}" style="grid-column: {{ b.column }} / span {{ b.span }}" data-index="{{ b.index }}" data-span="{{ b.span }}" aria-label="{{ b.label }}">{{ b.text }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="note">{{ sun.label }}. {% if plan.work.min_hours > 1 %}이어지는 시간이 {{ plan.work.min_hours }}시간보다 짧으면 맨 위 안내에서 빼요. {% endif %}{% if plan.work.limits.wave %}파고는 바깥 바다 예보라 방파제 안쪽은 이보다 낮을 수 있어요.{% endif %}</p>
+</section>
+
+<section class="detail">
+  <div class="charts" id="charts"></div>
+  <div class="hour" id="hour" aria-live="polite"></div>
+</section>
+
+<section class="rule">
+  <h2>이렇게 판정해요</h2>
+  <p>서로 다른 기관이 계산한 예보를 함께 봐요. 모두 기준보다 약하면 가능, 하나라도 넘으면 주의, 절반 이상이 넘으면 중지예요. 예보가 두 개보다 적으면 가능이라고 하지 않아요. <a href="/score">왜 하나만 믿지 않는지</a></p>
+  <p>{{ plan.work.name }} 기준은 {{ words.limits(plan.work.limits) }}예요. {{ plan.work.basis }}</p>
+  <p>예보를 마지막으로 확인한 때는 {{ words.stamp(plan.seen_at) }}예요.</p>
+</section>
+<script type="application/json" id="data">{{ chart | tojson }}</script>
+{% endif %}
+{% endblock %}

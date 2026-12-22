@@ -1,0 +1,7 @@
+# 버전을 고정한다. 올릴 때는 바꾼 뒤 pytest를 돌려 확인한다.
+fastapi==0.168.4
+uvicorn==0.58.0
+jinja2==3.1.6
+sqlalchemy==2.1.10
+httpx==0.29.0
+prometheus-client==0.27.0

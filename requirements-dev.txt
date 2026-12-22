@@ -1,0 +1,4 @@
+# 테스트와 코드 검사
+-r requirements-server.txt
+pytest==9.2.0
+ruff==0.17.8

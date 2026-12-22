@@ -1,0 +1,46 @@
+# 서버에서 켜기: .env.example을 .env로 복사해 DB_PASSWORD를 정한 뒤 docker compose up -d --build
+x-app: &app
+  build: .
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+
+x-env: &env
+  DATABASE_URL: postgresql+psycopg://seawindow:${DB_PASSWORD}@db:5432/seawindow
+  SEAWINDOW_WEBHOOK_URL: ${SEAWINDOW_WEBHOOK_URL:-}
+  DATA_GO_KR_KEY: ${DATA_GO_KR_KEY:-}
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: seawindow
+      POSTGRES_USER: seawindow
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD를 정해 주세요}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seawindow -d seawindow"]
+      interval: 5s
+      retries: 12
+
+  # 수집과 화면을 나눠서, 화면을 다시 배포해도 수집이 멈추지 않는다
+  worker:
+    <<: *app
+    command: ["python", "-m", "seawindow", "worker"]
+    environment: *env
+    healthcheck:
+      disable: true
+
+  web:
+    <<: *app
+    environment:
+      <<: *env
+      SEAWINDOW_READ_ONLY: "true"
+    ports:
+      - "80:8420"
+
+volumes:
+  db:

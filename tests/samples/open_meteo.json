@@ -1,0 +1,57 @@
+{
+  "forecast": [
+    {
+      "latitude": 35.114235, "longitude": 129.09555,
+      "hourly_units": {
+        "time": "iso8601",
+        "wind_speed_10m_ecmwf_ifs": "m/s", "wind_gusts_10m_ecmwf_ifs": "m/s",
+        "wind_speed_10m_gfs_seamless": "m/s", "wind_gusts_10m_gfs_seamless": "m/s",
+        "wind_speed_10m_icon_seamless": "m/s", "wind_gusts_10m_icon_seamless": "m/s",
+        "wind_speed_10m_jma_msm": "m/s", "wind_gusts_10m_jma_msm": "undefined",
+        "wind_speed_10m_ukmo_seamless": "m/s", "wind_gusts_10m_ukmo_seamless": "m/s"
+      },
+      "hourly": {
+        "time": ["2026-12-25T05:00", "2026-12-25T06:00", "2026-12-25T07:00", "2026-12-25T08:00"],
+        "wind_speed_10m_ecmwf_ifs": [4.61, 5.51, 7.01, 7.4], "wind_gusts_10m_ecmwf_ifs": [10.6, 12.1, 14.6, 15.6],
+        "wind_speed_10m_gfs_seamless": [7.96, 8.85, 8.65, 9.13], "wind_gusts_10m_gfs_seamless": [9, 10.1, 9.8, 12.4],
+        "wind_speed_10m_icon_seamless": [9.72, 9.22, 9, 8.7], "wind_gusts_10m_icon_seamless": [16.1, 16.2, 15.1, 14.7],
+        "wind_speed_10m_jma_msm": [6.57, 6.52, null, null], "wind_gusts_10m_jma_msm": [null, null, null, null],
+        "wind_speed_10m_ukmo_seamless": [8.6, 9.6, 9.6, 9], "wind_gusts_10m_ukmo_seamless": [14.8, 16.5, 16.4, 15.3]
+      }
+    }
+  ],
+  "marine": [
+    {
+      "latitude": 35.043934, "longitude": 129.0458,
+      "hourly_units": {
+        "time": "iso8601",
+        "wave_height_ecmwf_wam": "m", "wave_height_ncep_gfswave016": "m",
+        "wave_height_gwam": "m", "wave_height_meteofrance_wave": "m"
+      },
+      "hourly": {
+        "time": ["2026-12-25T05:00", "2026-12-25T06:00", "2026-12-25T07:00", "2026-12-25T08:00"],
+        "wave_height_ecmwf_wam": [0.38, 0.5, 0.72, 0.86], "wave_height_ncep_gfswave016": [0.54, 0.72, 0.9, 0.96],
+        "wave_height_gwam": [1.2, 1.38, 1.36, 1.36], "wave_height_meteofrance_wave": [0.14, 0.14, 0.24, 0.32]
+      }
+    }
+  ],
+  "lead": {
+    "latitude": 35.184532, "longitude": 128.91582,
+    "hourly_units": {
+      "time": "iso8601",
+      "wind_speed_10m_previous_day1_ecmwf_ifs": "m/s", "wind_speed_10m_previous_day2_ecmwf_ifs": "m/s", "wind_speed_10m_previous_day3_ecmwf_ifs": "m/s",
+      "wind_speed_10m_previous_day1_gfs_seamless": "m/s", "wind_speed_10m_previous_day2_gfs_seamless": "m/s", "wind_speed_10m_previous_day3_gfs_seamless": "m/s",
+      "wind_speed_10m_previous_day1_icon_seamless": "m/s", "wind_speed_10m_previous_day2_icon_seamless": "m/s", "wind_speed_10m_previous_day3_icon_seamless": "m/s",
+      "wind_speed_10m_previous_day1_jma_msm": "m/s", "wind_speed_10m_previous_day2_jma_msm": "m/s", "wind_speed_10m_previous_day3_jma_msm": "m/s",
+      "wind_speed_10m_previous_day1_ukmo_seamless": "m/s", "wind_speed_10m_previous_day2_ukmo_seamless": "m/s", "wind_speed_10m_previous_day3_ukmo_seamless": "m/s"
+    },
+    "hourly": {
+      "time": ["2026-12-20T03:00", "2026-12-20T04:00", "2026-12-20T05:00", "2026-12-20T06:00"],
+      "wind_speed_10m_previous_day1_ecmwf_ifs": [4.14, 4.47, 4.4, 4.63], "wind_speed_10m_previous_day2_ecmwf_ifs": [4.18, 4.3, 4.49, 4.13], "wind_speed_10m_previous_day3_ecmwf_ifs": [4.49, 4.88, 4.53, 4.07],
+      "wind_speed_10m_previous_day1_gfs_seamless": [3.5, 3.26, 3.28, 3.69], "wind_speed_10m_previous_day2_gfs_seamless": [3.69, 3.61, 3.47, 3.05], "wind_speed_10m_previous_day3_gfs_seamless": [2.86, 2.62, 2.69, 3.02],
+      "wind_speed_10m_previous_day1_icon_seamless": [3.38, 4.19, 4.22, 4.61], "wind_speed_10m_previous_day2_icon_seamless": [3.34, 3.91, 3.92, 3.94], "wind_speed_10m_previous_day3_icon_seamless": [3.14, 3.8, 3.94, 5.28],
+      "wind_speed_10m_previous_day1_jma_msm": [5.78, 5.77, 5.78, 5.34], "wind_speed_10m_previous_day2_jma_msm": [5.32, 5.27, 5.64, 6.4], "wind_speed_10m_previous_day3_jma_msm": [null, null, null, null],
+      "wind_speed_10m_previous_day1_ukmo_seamless": [2.4, 2.5, 4.2, 4.7], "wind_speed_10m_previous_day2_ukmo_seamless": [4.1, 3.7, 3.8, 4.1], "wind_speed_10m_previous_day3_ukmo_seamless": [3.7, 4.4, 5.3, 6.1]
+    }
+  }
+}
