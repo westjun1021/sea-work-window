@@ -68,6 +68,7 @@
     {% endfor %}
   </div>
   <p class="note">{{ sun.label }}. {% if plan.work.min_hours > 1 %}이어지는 시간이 {{ plan.work.min_hours }}시간보다 짧으면 맨 위 안내에서 빼요. {% endif %}{% if plan.work.limits.wave %}파고는 바깥 바다 예보라 방파제 안쪽은 이보다 낮을 수 있어요.{% endif %}</p>
+  {% if trust %}<p class="note">{{ trust }} <a href="/score">예보 성적표</a></p>{% endif %}
 </section>
 
 <section class="detail">

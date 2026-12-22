@@ -236,6 +236,18 @@ def test_바다_관측이_모이면_성적표가_가덕도로_열린다(engine, 
     assert web.get("/api/score?station=RKPK").json()["station"]["name"] == "김해공항"
 
 
+def test_시간표에서_며칠_전_예보까지_믿을_수_있는지_알려_준다(engine, client, weather, with_key):
+    web = TestClient(create_app(engine, with_key, clock=lambda: NOW))
+    assert "이 규칙은" not in web.get("/").text
+    weather.sea = lambda t: 14.0 if t.hour == 3 else 4.0  # 엿새 동안 하루 한 시간씩 10m/s를 넘는다
+    weather.lead = lambda model, lead, t: 12.0 if t.hour == 3 and lead < 3 else 5.0
+    run_all(engine, client, with_key, NOW)
+    page = web.get("/").text
+    assert "가덕도에 10m/s\u00a0이상 분 6시간을" in page
+    assert "하루 전에 6시간, 이틀 전에 6시간, 사흘 전에 0시간 알아냈어요" in page
+    assert "사흘 뒤 칸은 가까워지면 다시 확인하세요" in page
+
+
 # --- 수집기 ---
 
 

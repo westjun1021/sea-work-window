@@ -139,7 +139,7 @@ def test_성적표_화면(engine, client, weather, settings, web):
     weather.lead = lambda model, lead, t: 9.0 if model == "jma_msm" else 3.0
     run_all(engine, client, settings, NOW)
     page = web.get("/score").text
-    assert "7m/s\u00a0이상 분 6시간 중 6시간을 놓쳤어요" in page
+    assert "7m/s\u00a0이상 분 6시간을 모두 놓쳤어요" in page
     assert "가장 센 바람은 10.3m/s였어요" in page
     scores = {s["name"]: s for s in web.get("/api/score").json()["scores"]}
     assert scores["일본 JMA"]["caught"] == 6

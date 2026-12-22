@@ -61,11 +61,12 @@
         <th scope="col" class="num">괜히 멈춘 시간</th>
         <th scope="col" class="num">적중률</th>
         <th scope="col" class="num">평균 오차</th>
+        <th scope="col" class="num">치우침</th>
       </tr>
     </thead>
     {% for kind, title in [("rule", "예보를 함께 보는 규칙"), ("model", "예보 하나만 볼 때"), ("baseline", "비교 기준")] %}
     <tbody>
-      <tr class="group"><th scope="rowgroup" colspan="5">{{ title }}</th></tr>
+      <tr class="group"><th scope="rowgroup" colspan="6">{{ title }}</th></tr>
       {% for s in report.pick(kind) %}
       <tr {% if kind == "rule" and loop.first %}class="ours"{% endif %}>
         <th scope="row">{{ s.name }}{% if kind == "rule" and loop.first %} <span class="tag">시간표에 쓰는 규칙</span>{% endif %}</th>
@@ -78,6 +79,7 @@
         <td class="num" data-name="괜히 멈춘 시간">{{ "{:,}".format(s.false_stop) }}</td>
         <td class="num" data-name="적중률">{{ "%.1f"|format(s.accuracy * 100) }}%</td>
         <td class="num" data-name="평균 오차">{% if s.mean_error is not none %}{{ "%.2f"|format(s.mean_error) }}m/s{% else %}<span class="none">없음</span>{% endif %}</td>
+        <td class="num" data-name="치우침">{% if s.bias is not none %}{{ "%+.1f"|format(s.bias) }}m/s{% else %}<span class="none">없음</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -92,6 +94,7 @@
 <section class="rule">
   <h2>적중률만 보면 안 되는 이유</h2>
   <p>바람이 세게 부는 시간은 드물어요. 그래서 늘 가능하다고만 답해도 적중률이 {{ "%.1f"|format(report.pick("baseline")[0].accuracy * 100) }}%가 나와요. 현장에서 중요한 건 위험한 시간을 미리 알려 줬는지라서, 잡은 시간과 괜히 멈춘 시간을 따로 보여 줘요.</p>
+  <p>치우침이 +면 대체로 실제보다 세게, -면 약하게 예보한다는 뜻이에요. 세게 예보하는 쪽은 센 바람을 많이 잡는 대신 괜히 멈추는 시간도 많아요.</p>
   {% if is_airport %}
   <p>실제 작업 중지 기준은 10~15m/s인데 여기서는 더 낮은 기준으로 비교해요. {{ station.name }}은 육지라 그만큼 부는 시간이 드물어서예요. 이 기간에 가장 센 바람은 {{ words.number(report.strongest) }}m/s였어요.</p>
   {% else %}

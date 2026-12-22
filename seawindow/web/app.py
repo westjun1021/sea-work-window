@@ -17,12 +17,12 @@ from sqlalchemy.engine import Connection, Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .. import APP, __version__, words
-from ..catalog import AIRPORT, GADEOK, SPOTS, STATIONS, Spot, Station
+from ..catalog import AIRPORT, GADEOK, LEAD_DAYS, SPOTS, STATIONS, Spot, Station
 from ..catalog import spot as find_spot
 from ..catalog import station as find_station
 from ..collect import sources
 from ..config import Settings, clean_key, save_key
-from ..db import alert, notified_plan, observation, upsert, watch, work_type
+from ..db import alert, fetch_log, notified_plan, observation, upsert, watch, work_type
 from ..plan import Work, build_plan, get_work, list_works
 from ..score import PERIODS, build_report
 from ..status import count_rows, list_status
@@ -112,6 +112,18 @@ def create_app(
     def page(request: Request, name: str, **values) -> HTMLResponse:
         return templates.TemplateResponse(request, name, {"has_key": settings.data_key() is not None, **values})
 
+    remembered: dict[int | None, str] = {}
+
+    def trust(conn: Connection) -> str:
+        """채점은 0.1초쯤 걸려서, 새 자료를 받았을 때만 다시 센다."""
+        latest = conn.execute(select(func.max(fetch_log.c.id))).scalar()
+        if latest not in remembered:
+            place, _ = _choose_station(conn, "")
+            reports = [build_report(conn, place, lead, place.usual_limit, clock()) for lead in LEAD_DAYS]
+            remembered.clear()
+            remembered[latest] = view.trust(place, reports)
+        return remembered[latest]
+
     # --- 화면 ---
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
@@ -132,6 +144,7 @@ def create_app(
             rows=view.day_rows(plan),
             sun=view.sun_bar(plan),
             chart=view.chart_data(plan),
+            trust=trust(conn),
             watching=watching is not None,
         )
 

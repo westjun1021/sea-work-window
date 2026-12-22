@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from itertools import groupby
 
 from .. import words
-from ..catalog import MODEL_NAME, WIND_MODELS
+from ..catalog import MODEL_NAME, WIND_MODELS, Station
 from ..config import KST
 from ..judge import HOUR, Hour, State
 from ..plan import Plan
@@ -156,6 +156,26 @@ def left_out(report: Report) -> list[str]:
     return [name for name in WIND_MODELS.values() if name not in known]
 
 
+LEAD_NAME = {1: "하루 전", 2: "이틀 전", 3: "사흘 전"}
+
+
+def trust(station: Station, reports: list[Report]) -> str:
+    """시간표 아래에 적는 말. 이 규칙이 센 바람을 며칠 전에 얼마나 알아냈는지 성적표에서 가져온다."""
+    if not reports or not all(r.windy for r in reports):
+        return ""
+    nearest = reports[0]
+    counts = [(r, r.pick("rule")[0].caught) for r in reports]
+    found = ", ".join(f"{LEAD_NAME[r.lead_day]}에 {caught}시간" for r, caught in counts)
+    text = (
+        f"지난 90일 동안 {station.name}에 {words.number(nearest.limit)}m/s\u00a0이상 분 {nearest.windy}시간을 "
+        f"이 규칙은 {found} 알아냈어요."
+    )
+    weak = next((r for r, caught in counts if caught * 2 < r.windy), None)
+    if weak:
+        text += f" {LEAD_NAME[weak.lead_day].split()[0]} 뒤 칸은 가까워지면 다시 확인하세요."
+    return text
+
+
 def score_headline(report: Report) -> Headline:
     if not report.scores:
         return Headline("채점할 자료를 모으는 중이에요", "처음 켜면 지난 90일 예보와 관측을 받아 와요. 1분쯤 걸려요.")
@@ -174,4 +194,6 @@ def score_headline(report: Report) -> Headline:
     windy = f"{words.number(report.limit)}m/s\u00a0이상 분 {report.windy}시간"
     if closest.missed * 2 < report.windy:
         return Headline(f"평균 오차가 가장 작은 {closest.name}가 {windy} 중 {closest.caught}시간을 잡았어요", rule)
+    if not closest.caught:
+        return Headline(f"평균 오차가 가장 작은 {closest.name}도 {windy}을 모두 놓쳤어요", rule)
     return Headline(f"평균 오차가 가장 작은 {closest.name}도 {windy} 중 {closest.missed}시간을 놓쳤어요", rule)
