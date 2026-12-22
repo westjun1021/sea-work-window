@@ -221,8 +221,11 @@ async function checkAlerts() {
     }
   }
 }
-checkAlerts();
-setInterval(checkAlerts, 60_000);
+// 공개 화면에서는 묻지 않는다. 탭을 열어 둔 사람이 있으면 무료 서버가 잠들지 못한다
+if (!("readOnly" in document.body.dataset)) {
+  checkAlerts();
+  setInterval(checkAlerts, 60_000);
+}
 
 // --- 인증키 ---
 

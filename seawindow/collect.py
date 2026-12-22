@@ -25,7 +25,6 @@ log = logging.getLogger(__name__)
 WIND, WAVE, ACTUAL, LEAD = "바람 예보", "파고 예보", "공항 관측", "지난 예보"
 KOREA, SEA = "기상청 예보", "가덕도 관측"  # 인증키가 있어야 받는다
 
-KEEP_RUNS = timedelta(days=30)  # 예보 회차를 보관하는 기간
 RECENT_HOURS = 30  # 공항 관측 API로 한 번에 받는 범위. 이보다 오래 비었으면 기록 보관소에서 채운다
 
 
@@ -65,7 +64,7 @@ def run_all(
     with engine.begin() as conn:
         created = alerts.check_sources(conn, sources(settings), settings.stale_hours, now)
         created += alerts.check_plans(conn, now)
-        _forget_old(conn, now)
+        _forget_old(conn, now - timedelta(days=settings.keep_days))
     if created:
         notify.send(engine, client, settings, created)
     return results
@@ -240,8 +239,8 @@ def _collect_korea(engine: Engine, client: httpx.Client, key: str, now: datetime
     return saved
 
 
-def _forget_old(conn, now: datetime) -> None:
-    old = select(forecast_run.c.id).where(forecast_run.c.last_seen_at < now - KEEP_RUNS)
+def _forget_old(conn, before: datetime) -> None:
+    old = select(forecast_run.c.id).where(forecast_run.c.last_seen_at < before)
     conn.execute(delete(forecast_value).where(forecast_value.c.run_id.in_(old)))
-    conn.execute(delete(forecast_run).where(forecast_run.c.last_seen_at < now - KEEP_RUNS))
-    conn.execute(delete(fetch_log).where(fetch_log.c.started_at < now - KEEP_RUNS))
+    conn.execute(delete(forecast_run).where(forecast_run.c.last_seen_at < before))
+    conn.execute(delete(fetch_log).where(fetch_log.c.started_at < before))

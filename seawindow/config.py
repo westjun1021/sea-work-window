@@ -25,8 +25,10 @@ class Settings:
     collect_minutes: int = 60  # 몇 분마다 수집할지
     stale_hours: int = 3  # 이 시간 동안 한 번도 못 받으면 '끊김'으로 본다
     backfill_days: int = 90  # 처음 켰을 때 채워 넣을 지난 예보·관측 기간
+    keep_days: int = 30  # 바뀌기 전의 예보를 며칠 보관할지
     read_only: bool = False  # 공개 서버에서는 기준을 바꾸지 못하게 한다
     webhook_url: str | None = None  # 디스코드 웹훅 주소(선택)
+    seed_url: str | None = None  # 자료가 없을 때 내려받아 시작할 파일(선택)
     env_file: Path = ROOT / ".env"
 
     def data_key(self) -> str | None:
@@ -69,10 +71,12 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         database_url=env.get("DATABASE_URL") or f"sqlite:///{(data_dir / 'seawindow.db').as_posix()}",
         data_dir=data_dir,
         host=env.get("SEAWINDOW_HOST") or "127.0.0.1",
-        port=int(env.get("SEAWINDOW_PORT") or 8420),
+        port=int(env.get("SEAWINDOW_PORT") or env.get("PORT") or 8420),  # PORT는 배포 서비스가 정해 준다
         collect_minutes=max(10, int(env.get("SEAWINDOW_COLLECT_MINUTES") or 60)),
         stale_hours=int(env.get("SEAWINDOW_STALE_HOURS") or 3),
         backfill_days=int(env.get("SEAWINDOW_BACKFILL_DAYS") or 90),
+        keep_days=int(env.get("SEAWINDOW_KEEP_DAYS") or 30),
         read_only=(env.get("SEAWINDOW_READ_ONLY") or "").lower() in {"1", "true", "yes"},
         webhook_url=env.get("SEAWINDOW_WEBHOOK_URL") or None,
+        seed_url=env.get("SEAWINDOW_SEED_URL") or None,
     )

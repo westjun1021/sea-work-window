@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated, Self
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -185,7 +185,6 @@ def create_app(
             "status.html",
             sources=list_status(conn, sources(settings), clock(), settings.stale_hours),
             rows=count_rows(conn),
-            can_edit=not settings.read_only,
             alerts=recent,
             every=settings.collect_minutes,
         )
@@ -309,6 +308,11 @@ def create_app(
         down = [s.name for s in found if s.down]
         waiting = [s.name for s in found if s.last_try is None]
         return JSONResponse({"ok": not down, "down": down, "waiting": waiting}, status_code=503 if down else 200)
+
+    @app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
+    def robots():
+        """검색 로봇이 장소, 작업, 기준의 조합을 모두 훑으면 무료 서버가 잠들지 못한다. 첫 화면만 열어 둔다."""
+        return "User-agent: *\nAllow: /$\nDisallow: /\n"
 
     @app.get("/metrics", include_in_schema=False)
     def metrics_page():

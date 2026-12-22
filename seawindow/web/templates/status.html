@@ -6,7 +6,7 @@
 <section class="answer" {% if sources | selectattr("last_try", "none") | list %}data-waiting{% endif %}>
   {% if down %}
   <h1>{{ down | map(attribute="name") | join(", ") }} 수집이 끊겼어요</h1>
-  <p>10분마다 다시 시도하고 있어요. 돌아오면 알려 드려요.</p>
+  <p>10분마다 다시 시도하고 있어요.{% if not read_only %} 돌아오면 알려 드려요.{% endif %}</p>
   {% elif sources | selectattr("last_try", "none") | list %}
   <h1>처음 수집하는 중이에요</h1>
   <p>지난 90일 예보와 관측을 함께 받아 와서 몇 분 걸릴 수 있어요.</p>
@@ -43,7 +43,7 @@
   <p class="note">지금까지 모은 자료: {% for name, n in rows.items() %}{{ name }} {{ "{:,}".format(n) }}줄{{ ", " if not loop.last }}{% endfor %}</p>
 </section>
 
-{% if can_edit %}
+{% if not read_only %}
 <section class="portal" id="key">
   <h2>공공데이터포털 인증키</h2>
   <p>기상청 예보와 가덕도에서 잰 바람을 받을 때 써요. 이 컴퓨터의 .env 파일에만 저장하고, 넣은 뒤에는 다시 보여 주지 않아요.</p>
@@ -59,7 +59,7 @@
 <section class="history">
   <div class="history-head">
     <h2>알림</h2>
-    <button type="button" class="button" id="allow" hidden>이 브라우저로 알림 받기</button>
+    {% if not read_only %}<button type="button" class="button" id="allow" hidden>이 브라우저로 알림 받기</button>{% endif %}
   </div>
   {% if alerts %}
   <ol>
@@ -68,7 +68,7 @@
     {% endfor %}
   </ol>
   {% else %}
-  <p class="empty">아직 알림이 없어요. 작업 가능 시간이 2시간 넘게 바뀌거나 수집이 끊기면 여기에 남아요.</p>
+  <p class="empty">아직 알림이 없어요. {% if not read_only %}작업 가능 시간이 2시간 넘게 바뀌거나 {% endif %}수집이 끊기면 여기에 남아요.</p>
   {% endif %}
 </section>
 {% endblock %}

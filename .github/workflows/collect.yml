@@ -1,0 +1,73 @@
+name: 자료 모으기
+
+# 무료 서버는 잠들면 수집이 멈추고 디스크도 지워진다. 그래서 여기서 이어서 모아 Release에 올리고, 서버는 켜질 때 받아 간다.
+# 기상청은 지난 예보를 다시 주지 않아서, 이때 받아 두지 않으면 나중에 채점할 수 없다.
+on:
+  schedule:
+    - cron: "17 * * * *"  # 붐비는 정각은 피한다. 그래도 GitHub 사정에 따라 늦거나 빠질 수 있다
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: collect
+
+env:
+  SEAWINDOW_KEEP_DAYS: "3"
+  SEAWINDOW_STALE_HOURS: "12"
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: 지금까지 모은 자료 받기
+        id: before
+        # 있는데 받지 못하면 여기서 멈춘다. 빈 자료로 이어 가면 지금까지 모은 것을 덮어쓴다
+        run: |
+          mkdir -p data
+          if gh release view data; then
+            gh release download data --pattern seawindow.db.gz --dir data ||
+              gh release download data --pattern previous.db.gz --output data/seawindow.db.gz
+            gunzip data/seawindow.db.gz
+          else
+            echo "first=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: 모으기
+        run: python -m seawindow collect || [ $? -eq 3 ]  # 3은 일부만 못 받았다는 뜻이다. 받은 것은 올린다
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+
+      - name: 올리기
+        # 덮어쓰다 끊기면 지난 파일까지 사라지므로 한 벌을 먼저 올린다. 처음일 때 이미 같은 이름이 있으면 오류가 나서 멈춘다
+        run: |
+          python -m seawindow snapshot --out seawindow.db.gz
+          if [ "$FIRST" = true ]; then
+            gh release create data seawindow.db.gz --prerelease --title "모은 자료" --notes "$NOTES"
+          else
+            cp seawindow.db.gz previous.db.gz
+            gh release upload data previous.db.gz --clobber
+            gh release upload data seawindow.db.gz --clobber
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIRST: ${{ steps.before.outputs.first }}
+          NOTES: |
+            한 시간마다 GitHub Actions가 새로 올리는 SQLite 파일입니다. 공개 서버가 켜질 때 받아 갑니다.
+
+            자료: Open-Meteo(CC BY 4.0), NOAA Aviation Weather Center, Iowa Environmental Mesonet, 기상청 단기예보와 국립해양조사원 조위관측소 풍향·풍속(공공누리 제1유형)
+
+      - name: 새로 끊긴 자료가 있으면 실패로 끝내기  # GitHub이 메일로 알려 준다
+        run: python -m seawindow health
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}

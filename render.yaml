@@ -1,0 +1,30 @@
+# Render Blueprint: 저장소를 연결하면 이 설정대로 무료 웹 서비스 하나를 만든다.
+# 무료 서버는 15분 동안 아무도 열지 않으면 잠들고 디스크도 지워진다. 그래서 켜질 때마다 한 시간마다 모아 둔 자료를
+# 내려받아 시작하고(.github/workflows/collect.yml), 깨어 있는 동안에는 스스로 새 예보를 받는다.
+services:
+  - type: web
+    name: sea-work-window
+    runtime: python
+    plan: free
+    region: singapore
+    # 미리 바이트코드로 바꿔 둔다. 디스크가 지워지는 서버는 깨어날 때마다 이 일을 되풀이한다
+    buildCommand: pip install -r requirements.txt && python -m compileall -q --invalidation-mode unchecked-hash seawindow
+    startCommand: python -m seawindow run --no-browser
+    healthCheckPath: /livez
+    autoDeployTrigger: checksPass  # 테스트를 통과한 코드만 올라간다
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.3
+      - key: SEAWINDOW_HOST
+        value: 0.0.0.0
+      - key: SEAWINDOW_READ_ONLY
+        value: "true"
+      - key: SEAWINDOW_SEED_URL
+        value: https://github.com/westjun1021/sea-work-window/releases/download/data/seawindow.db.gz
+      - key: SEAWINDOW_KEEP_DAYS
+        value: "3"
+      - key: SEAWINDOW_STALE_HOURS
+        value: "12"
+      # 공공데이터포털 인증키. 저장소에 적지 않고 Render 화면에서 넣는다
+      - key: DATA_GO_KR_KEY
+        sync: false

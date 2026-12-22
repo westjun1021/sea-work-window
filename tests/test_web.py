@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-from conftest import HOUR, NOW
+from conftest import HOUR, KEY, NOW
 from fastapi.testclient import TestClient
 
 from seawindow.collect import run_all
@@ -109,8 +109,30 @@ def test_알림을_켜고_끈다(filled):
 
 def test_공개_서버에서는_바꿀_수_없다(engine, tmp_path):
     web = TestClient(create_app(engine, Settings("", tmp_path, read_only=True), clock=lambda: NOW))
-    assert web.post("/api/works", json={"name": "x", "wind": 5}).status_code == 403
+    for method, path, body in [
+        ("POST", "/api/works", {"name": "x", "wind": 5}),
+        ("PUT", "/api/works/my-1", {"name": "x", "wind": 5}),
+        ("DELETE", "/api/works/my-1", None),
+        ("PUT", "/api/watch", {"spot": "bukhang", "work": "cargo", "on": True}),
+        ("PUT", "/api/key", {"key": KEY}),
+    ]:
+        assert web.request(method, path, json=body).status_code == 403, path
+    # 누를 수 없는 것은 보여 주지도 않는다
     assert "기준 추가" not in web.get("/").text
+    assert "바뀌면 알림" not in web.get("/").text
+    assert "<form" not in web.get("/limits").text + web.get("/status").text
+    assert "알림 받기" not in web.get("/status").text
+
+
+def test_공개_서버의_화면은_스스로_서버를_깨우지_않는다(engine, tmp_path, web):
+    """열어 둔 탭이 알림을 물으면 무료 서버가 잠들지 못한다."""
+    public = TestClient(create_app(engine, Settings("", tmp_path, read_only=True), clock=lambda: NOW))
+    assert "data-read-only" in public.get("/").text
+    assert "data-read-only" not in web.get("/").text
+
+
+def test_검색_로봇에는_첫_화면만_연다(web):
+    assert web.get("/robots.txt").text.splitlines() == ["User-agent: *", "Allow: /$", "Disallow: /"]
 
 
 def test_다른_주소로_속여_들어오면_막는다(web):
