@@ -100,7 +100,7 @@
   {% else %}
   <p>{{ station.name }} 조위관측소는 바다 바로 곁이라 앞바다 바람에 가까워요. 이 기간에 가장 센 바람은 {{ words.number(report.strongest) }}m/s였어요.</p>
   {% endif %}
-  <p>{% if not has_key %}바다 곁 관측은 <a href="/status#key">인증키</a>를 넣으면 받아 와요. {% endif %}파고는 아직 채점하지 못해요.</p>
+  <p>{% if not has_key and not read_only %}바다 곁 관측은 <a href="/status#key">인증키</a>를 넣으면 받아 와요. {% endif %}파고는 아직 채점하지 못해요.</p>
 </section>
 {% endif %}
 {% endblock %}

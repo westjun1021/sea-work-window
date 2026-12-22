@@ -5,14 +5,17 @@ from datetime import timedelta
 import httpx
 import pytest
 from conftest import HOUR, NOW
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from seawindow import __main__ as start
 from seawindow import db, snapshot
+from seawindow.catalog import KMA, MODEL_NAME
 from seawindow.collect import run_all
 from seawindow.config import load_settings
 from seawindow.db import forecast_run, observation
 from seawindow.sources.http import new_client
+from seawindow.web.app import create_app
 
 URL = "https://example.com/seawindow.db.gz"
 
@@ -63,6 +66,24 @@ def test_깨진_자료는_쓰지_않는다(empty, content):
 def test_아직_올라온_자료가_없어도_켜진다(empty):
     with answering(b"", 404) as client:
         assert snapshot.restore(client, empty) is False
+
+
+def test_인증키가_없는_공개_서버도_모아_온_기상청_자료를_보여_준다(engine, client, with_key):
+    run_all(engine, client, with_key, NOW)
+    public = replace(with_key, env_file=with_key.data_dir / "없음", read_only=True, stale_hours=12)
+    assert public.data_key() is None
+
+    def at(hours: int) -> TestClient:
+        return TestClient(create_app(engine, public, clock=lambda: NOW + HOUR * hours))
+
+    wind = at(5).get("/api/plan").json()["factors"][0]
+    assert MODEL_NAME[KMA] in [m["name"] for m in wind["models"]]
+    status = at(5).get("/status").text
+    assert "기상청 예보" in status and "가덕도 관측" in status and "모두 잘 들어오고 있어요" in status
+    assert "공공누리 제1유형" in status  # 쓰는 자료의 출처는 늘 밝힌다
+    assert "인증키" not in status + at(5).get("/score").text
+    assert 'source="korea_forecast"' in at(5).get("/metrics").text
+    assert "기상청 예보" in at(13).get("/healthz").json()["down"]  # 모아 오던 것이 끊기면 숨기지 않는다
 
 
 def test_배포_서비스가_정한_포트를_쓴다():

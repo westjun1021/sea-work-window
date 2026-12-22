@@ -6,7 +6,7 @@
 <section class="answer" {% if sources | selectattr("last_try", "none") | list %}data-waiting{% endif %}>
   {% if down %}
   <h1>{{ down | map(attribute="name") | join(", ") }} 수집이 끊겼어요</h1>
-  <p>10분마다 다시 시도하고 있어요.{% if not read_only %} 돌아오면 알려 드려요.{% endif %}</p>
+  <p>{% if read_only %}다시 들어오기 시작하면 저절로 채워져요.{% else %}10분마다 다시 시도하고 있어요. 돌아오면 알려 드려요.{% endif %}</p>
   {% elif sources | selectattr("last_try", "none") | list %}
   <h1>처음 수집하는 중이에요</h1>
   <p>지난 90일 예보와 관측을 함께 받아 와서 몇 분 걸릴 수 있어요.</p>

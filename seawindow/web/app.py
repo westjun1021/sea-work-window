@@ -20,7 +20,7 @@ from .. import APP, __version__, words
 from ..catalog import AIRPORT, GADEOK, LEAD_DAYS, SPOTS, STATIONS, Spot, Station
 from ..catalog import spot as find_spot
 from ..catalog import station as find_station
-from ..collect import sources
+from ..collect import KOREA, SEA, known_sources
 from ..config import Settings, clean_key, save_key
 from ..db import alert, fetch_log, notified_plan, observation, upsert, watch, work_type
 from ..plan import Work, build_plan, get_work, list_works
@@ -109,8 +109,10 @@ def create_app(
             response.headers.update(SECURITY_HEADERS)
         return response
 
-    def page(request: Request, name: str, **values) -> HTMLResponse:
-        return templates.TemplateResponse(request, name, {"has_key": settings.data_key() is not None, **values})
+    def page(request: Request, conn: Connection, name: str, **values) -> HTMLResponse:
+        portal = {KOREA, SEA} & set(known_sources(conn, settings))  # 쓰는 자료의 출처를 화면 아래에 적는다
+        shared = {"has_key": settings.data_key() is not None, "from_portal": bool(portal)}
+        return templates.TemplateResponse(request, name, {**shared, **values})
 
     remembered: dict[int | None, str] = {}
 
@@ -136,6 +138,7 @@ def create_app(
         ).first()
         return page(
             request,
+            conn,
             "plan.html",
             spots=SPOTS,
             works=works,
@@ -161,6 +164,7 @@ def create_app(
         report = build_report(conn, place, lead, limit or place.usual_limit, clock(), days)
         return page(
             request,
+            conn,
             "score.html",
             report=report,
             headline=view.score_headline(report),
@@ -175,15 +179,16 @@ def create_app(
 
     @app.get("/limits", response_class=HTMLResponse, include_in_schema=False)
     def limits_page(request: Request, conn: Db):
-        return page(request, "limits.html", works=list_works(conn))
+        return page(request, conn, "limits.html", works=list_works(conn))
 
     @app.get("/status", response_class=HTMLResponse, include_in_schema=False)
     def status_page(request: Request, conn: Db):
         recent = conn.execute(select(alert).order_by(alert.c.id.desc()).limit(30)).all()
         return page(
             request,
+            conn,
             "status.html",
-            sources=list_status(conn, sources(settings), clock(), settings.stale_hours),
+            sources=list_status(conn, known_sources(conn, settings), clock(), settings.stale_hours),
             rows=count_rows(conn),
             alerts=recent,
             every=settings.collect_minutes,
@@ -304,7 +309,7 @@ def create_app(
 
     @app.get("/healthz", summary="데이터가 신선한지. 끊긴 수집원이 있으면 503")
     def healthz(conn: Db):
-        found = list_status(conn, sources(settings), clock(), settings.stale_hours)
+        found = list_status(conn, known_sources(conn, settings), clock(), settings.stale_hours)
         down = [s.name for s in found if s.down]
         waiting = [s.name for s in found if s.last_try is None]
         return JSONResponse({"ok": not down, "down": down, "waiting": waiting}, status_code=503 if down else 200)

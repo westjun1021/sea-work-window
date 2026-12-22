@@ -9,7 +9,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, H
 from prometheus_client.core import GaugeMetricFamily
 from sqlalchemy.engine import Engine
 
-from ..collect import ACTUAL, KOREA, LEAD, SEA, WAVE, WIND, sources
+from ..collect import ACTUAL, KOREA, LEAD, SEA, WAVE, WIND, known_sources
 from ..config import Settings
 from ..status import list_status
 
@@ -45,7 +45,8 @@ class Metrics:
         elapsed = GaugeMetricFamily("seawindow_source_fetch_seconds", "마지막 수집에 걸린 시간", labels=["source"])
         now = self._clock()
         with self._engine.connect() as conn:
-            for source in list_status(conn, sources(self._settings), now, self._settings.stale_hours):
+            names = known_sources(conn, self._settings)
+            for source in list_status(conn, names, now, self._settings.stale_hours):
                 label = [LABEL[source.name]]
                 up.add_metric(label, 0 if source.down else 1)
                 failures.add_metric(label, source.failures)

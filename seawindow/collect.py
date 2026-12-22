@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 from sqlalchemy import delete, func, select
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 from . import alerts, notify
 from .catalog import AIRPORT, GADEOK, KMA, LEAD_DAYS, SPOTS, STATIONS, Station
@@ -39,6 +39,12 @@ class Result:
 
 def sources(settings: Settings) -> list[str]:
     return [WIND, WAVE, ACTUAL, LEAD] + ([KOREA, SEA] if settings.data_key() else [])
+
+
+def known_sources(conn: Connection, settings: Settings) -> list[str]:
+    """직접 받는 자료에 모아 온 자료를 더한다. 공개 서버는 인증키를 두지 않고, 다른 곳에서 받아 둔 것을 쓴다."""
+    logged = set(conn.execute(select(fetch_log.c.source).distinct()).scalars())
+    return [s for s in (WIND, WAVE, ACTUAL, LEAD, KOREA, SEA) if s in logged or s in sources(settings)]
 
 
 def run_all(

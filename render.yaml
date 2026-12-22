@@ -1,6 +1,7 @@
 # Render Blueprint: 저장소를 연결하면 이 설정대로 무료 웹 서비스 하나를 만든다.
 # 무료 서버는 15분 동안 아무도 열지 않으면 잠들고 디스크도 지워진다. 그래서 켜질 때마다 한 시간마다 모아 둔 자료를
 # 내려받아 시작하고(.github/workflows/collect.yml), 깨어 있는 동안에는 스스로 새 예보를 받는다.
+# 누구나 들어오는 서버라서 비밀값을 하나도 두지 않는다. 인증키가 필요한 자료는 위에서 모아 둔 것을 쓴다.
 services:
   - type: web
     name: sea-work-window
@@ -25,6 +26,3 @@ services:
         value: "3"
       - key: SEAWINDOW_STALE_HOURS
         value: "12"
-      # 공공데이터포털 인증키. 저장소에 적지 않고 Render 화면에서 넣는다
-      - key: DATA_GO_KR_KEY
-        sync: false
