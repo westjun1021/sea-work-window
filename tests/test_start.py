@@ -39,7 +39,7 @@ def test_쓰는_포트는_건너뛴다():
 
 
 def test_일부만_못_받으면_종료_코드로_구분한다(monkeypatch, tmp_path, weather, settings):
-    """한 시간마다 모으는 작업은 일부가 실패해도 받은 것은 올리고, 프로그램이 멈췄을 때만 올리지 않는다."""
+    """GitHub에서 모으는 작업은 일부가 실패해도 받은 것은 올리고, 프로그램이 멈췄을 때만 올리지 않는다."""
     mine = replace(settings, database_url=f"sqlite:///{(tmp_path / 'main.db').as_posix()}")
     monkeypatch.setattr(start, "load_settings", lambda: mine)
     monkeypatch.setattr(start, "new_client", lambda: new_client(httpx.MockTransport(weather)))
